@@ -65,38 +65,32 @@ def parse_date(value):
 
 
 def rental_days(from_date, to_date):
-    """Number of days this rental covers (see business rules above).
+    return (to_date - from_date).days + 1
 
-    TODO (Task 1): implement.
-    """
-    raise NotImplementedError
 
 
 def dates_overlap(start_a, end_a, start_b, end_b):
-    """True if date range A conflicts with date range B (see the
-    same-day-turnover rule above).
-
-    TODO (Task 1): implement.
-    """
-    raise NotImplementedError
+    return start_a < end_b and start_b < end_a
 
 
 def find_conflicting_booking(equipment_id, from_date, to_date, bookings):
-    """Return an existing, non-cancelled booking for this equipment that
-    conflicts with the given dates, or None.
-
-    TODO (Task 1): implement.
-    """
-    raise NotImplementedError
+    for b in bookings:
+        if b["equipment_id"] != equipment_id:
+            continue
+        if b.get("status") == "cancelled":
+            continue
+        b_from = parse_date(b["from_date"])
+        b_to = parse_date(b["to_date"])
+        if dates_overlap(from_date, to_date, b_from, b_to):
+            return b
+    return None
 
 
 def calculate_total(daily_rate, days):
-    """Total price for a rental of this many days (see the long-rental
-    discount rule above).
-
-    TODO (Task 2): implement.
-    """
-    raise NotImplementedError
+    total = daily_rate * days
+    if days >= 7:
+        total *= 0.9
+    return round(total, 2)
 
 
 # ---------------------------------------------------------------------------
@@ -110,7 +104,8 @@ def index():
 
 @app.route("/api/equipment")
 def list_equipment():
-    return jsonify(EQUIPMENT)
+    available = [item for item in EQUIPMENT if item["status"] != "maintenance"]
+    return jsonify(available)
 
 
 @app.route("/api/bookings")
@@ -139,6 +134,18 @@ def create_booking():
     equipment = get_equipment(data.get("equipment_id"))
     if equipment is None:
         return jsonify({"error": "Unknown equipment"}), 400
+
+    if equipment["status"] == "maintenance":
+        return jsonify({"error": f"{equipment['name']} is under maintenance and cannot be booked"}), 400
+
+    if not data.get("customer", "").strip():
+        return jsonify({"error": "Customer name is required"}), 400
+
+    if not data.get("from_date"):
+        return jsonify({"error": "Start date is required"}), 400
+
+    if not data.get("to_date"):
+        return jsonify({"error": "End date is required"}), 400
 
     from_date = parse_date(data["from_date"])
     to_date = parse_date(data["to_date"])
