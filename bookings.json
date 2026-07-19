@@ -28,5 +28,15 @@
     "to_date": "2026-01-26",
     "total": 11340.0,
     "status": "confirmed"
+  },
+  {
+    "id": 4,
+    "equipment_id": 1,
+    "equipment_name": "Canon DSLR Camera",
+    "customer": "Nicos Denielle",
+    "from_date": "2026-01-10",
+    "to_date": "2026-01-10",
+    "total": 1500.0,
+    "status": "confirmed"
   }
 ]
